@@ -95,7 +95,7 @@
   </div>
 
   <div class="card">
-    <h2>📊 Totales de este mes</h2>
+    <h2>📊 Corte semanal</h2>
     <div class="totales">
       <div class="total-box cerv" id="cardCerv" style="cursor:pointer;"><div class="nombre">🍺 CERVECERÍA 👇</div><div class="monto" id="totCerv">$0</div></div>
       <div class="total-box live" id="cardLive" style="cursor:pointer;"><div class="nombre">🎸 LIVE 👇</div><div class="monto" id="totLive">$0</div></div>
@@ -104,7 +104,12 @@
   </div>
 
   <div class="card" id="cardResumen">
-    <h2>📋 Resumen del mes</h2>
+    <h2>📋 Resumen de la semana</h2>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+      <button type="button" id="semAntes" class="foto-btn">◀ Antes</button>
+      <b id="semanaLabel" style="text-align:center;"></b>
+      <button type="button" id="semDespues" class="foto-btn">Después ▶</button>
+    </div>
     <div id="resumen"><div class="vacio">Cargando...</div></div>
   </div>
 
@@ -226,10 +231,28 @@ function fechaBonita(iso) {
   return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 }
 
+let semanaOffset = 0;
+function lunesDe(offset) {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const dia = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - dia + offset * 7);
+  return d;
+}
+function fechaStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fechaDe(x) { return x.fecha || fechaStr(new Date(x.created_at)); }
+function deLaSemana(x) {
+  const ini = lunesDe(semanaOffset), fin = lunesDe(semanaOffset); fin.setDate(fin.getDate() + 6);
+  const f = fechaDe(x);
+  return f >= fechaStr(ini) && f <= fechaStr(fin);
+}
+$('semAntes').onclick = () => { semanaOffset--; pintar(); totales(); };
+$('semDespues').onclick = () => { semanaOffset++; pintar(); totales(); };
+
 function resumen() {
   const cont = $('resumen'); cont.innerHTML = '';
-  const ahora = new Date();
-  const delMes = gastos.filter(x => { const d = new Date(x.created_at); return d.getMonth() === ahora.getMonth() && d.getFullYear() === ahora.getFullYear(); });
+  const ini = lunesDe(semanaOffset), fin = lunesDe(semanaOffset); fin.setDate(fin.getDate() + 6);
+  $('semanaLabel').textContent = ini.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' al ' + fin.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + (semanaOffset === 0 ? ' (esta semana)' : '');
+  const delMes = gastos.filter(deLaSemana);
   const grupos = tabActual === 'todos' ? ['Cervecería', 'Live'] : [tabActual];
   let granTotal = 0, algo = false;
   grupos.forEach(g => {
@@ -263,7 +286,7 @@ function resumen() {
     t.children[2].textContent = fmt(granTotal);
     cont.appendChild(t);
   }
-  if (!algo) cont.innerHTML = '<div class="vacio">Sin gastos este mes aquí.</div>';
+  if (!algo) cont.innerHTML = '<div class="vacio">Sin gastos esta semana aquí.</div>';
 }
 
 function pintar() {
@@ -272,7 +295,7 @@ function pintar() {
   const grupos = tabActual === 'todos' ? ['Cervecería', 'Live'] : [tabActual];
   let algo = false;
   grupos.forEach(g => {
-    const items = gastos.filter(x => x.sucursal === g);
+    const items = gastos.filter(x => x.sucursal === g && deLaSemana(x));
     if (!items.length) return;
     algo = true;
     const sub = items.reduce((s, x) => s + Number(x.monto), 0);
@@ -284,7 +307,7 @@ function pintar() {
       const div = document.createElement('div'); div.className = 'gasto';
       div.innerHTML =
         (x.foto_url ? '<img src="' + x.foto_url + '" alt="ticket">' : '<div class="sin-foto">🧾</div>') +
-        '<div class="info"><div class="concepto"></div><div class="fecha">' + fechaBonita(x.created_at) + '</div>' +
+        '<div class="info"><div class="concepto"></div><div class="fecha">' + fechaBonita(x.fecha ? x.fecha + 'T12:00:00' : x.created_at) + '</div>' +
         (x.nota ? '<div class="nota"></div>' : '') + '</div>' +
         '<div class="cant">' + fmt(x.monto) + '</div><button class="del" title="Borrar">✕</button>';
       div.querySelector('.concepto').textContent = x.concepto;
@@ -295,12 +318,11 @@ function pintar() {
       cont.appendChild(div);
     });
   });
-  if (!algo) cont.innerHTML = '<div class="vacio">Todavía no hay gastos registrados aquí.</div>';
+  if (!algo) cont.innerHTML = '<div class="vacio">Sin gastos esta semana aquí.</div>';
 }
 
 function totales() {
-  const ahora = new Date();
-  const delMes = gastos.filter(x => { const d = new Date(x.created_at); return d.getMonth() === ahora.getMonth() && d.getFullYear() === ahora.getFullYear(); });
+  const delMes = gastos.filter(deLaSemana);
   const c = delMes.filter(x => x.sucursal === 'Cervecería').reduce((s, x) => s + Number(x.monto), 0);
   const l = delMes.filter(x => x.sucursal === 'Live').reduce((s, x) => s + Number(x.monto), 0);
   $('totCerv').textContent = fmt(c); $('totLive').textContent = fmt(l); $('totGral').textContent = fmt(c + l);
