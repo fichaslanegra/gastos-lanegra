@@ -224,6 +224,7 @@ function pintar() {
         (x.nota ? '<div class="nota"></div>' : '') + '</div>' +
         '<div class="cant">' + fmt(x.monto) + '</div><button class="del" title="Borrar">✕</button>';
       div.querySelector('.concepto').textContent = x.concepto;
+      if (x.concepto === 'Por transcribir') { div.querySelector('.cant').textContent = '⏳'; div.querySelector('.concepto').textContent = '⏳ Por transcribir'; div.querySelector('.concepto').style.color = '#f5a623'; }
       if (x.nota) div.querySelector('.nota').textContent = x.nota;
       if (x.foto_url) div.querySelector('img').onclick = () => { $('visorImg').src = x.foto_url; $('visor').style.display = 'flex'; };
       div.querySelector('.del').onclick = () => borrar(x);

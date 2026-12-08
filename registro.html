@@ -44,12 +44,6 @@
       <button type="button" class="suc-btn" id="btnLive">🎸 Live</button>
     </div>
     </div>
-    <label>Concepto (qué se compró)</label>
-    <input type="text" id="concepto" placeholder="Ej. Hielo, limones, carne...">
-    <label>Monto $</label>
-    <input type="number" id="monto" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
-    <label>Nota (opcional)</label>
-    <input type="text" id="nota" placeholder="Ej. Compra de barra">
     <label>Foto del ticket</label>
     <div class="foto-btns">
       <button type="button" class="foto-btn" id="btnCamara">📷 Tomar foto</button>
@@ -59,7 +53,7 @@
     <input type="file" id="fileGaleria" accept="image/*" hidden>
     <img id="preview" alt="Vista previa del ticket">
     <button type="button" id="quitarFoto">✕ Quitar foto</button>
-    <button type="button" id="guardar">GUARDAR GASTO</button>
+    <button type="button" id="guardar">GUARDAR TICKET</button>
     <div id="msg"></div>
   </div>
 </div>
@@ -114,31 +108,23 @@ function tomarFoto(file) {
 function avisar(t, c) { const m = $('msg'); m.textContent = t; m.style.color = c; }
 
 $('guardar').onclick = async () => {
-  const concepto = $('concepto').value.trim();
-  const monto = parseFloat($('monto').value);
-  const nota = $('nota').value.trim();
-  if (!concepto) return avisar('Escribe el concepto del gasto', '#e06565');
-  if (!monto || monto <= 0) return avisar('Escribe el monto', '#e06565');
+  if (!fotoBlob) return avisar('Primero toma o sube la foto del ticket 📸', '#e06565');
   $('guardar').disabled = true; avisar('Guardando...', '#bbb');
   try {
-    let foto_url = null;
-    if (fotoBlob) {
-      const nombre = Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.jpg';
-      const r = await fetch(SUPABASE_URL + '/storage/v1/object/tickets-gastos/' + nombre, {
-        method: 'POST', headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON, 'Content-Type': 'image/jpeg' }, body: fotoBlob
-      });
-      if (!r.ok) throw new Error('foto');
-      foto_url = SUPABASE_URL + '/storage/v1/object/public/tickets-gastos/' + nombre;
-    }
+    const nombre = Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    const r = await fetch(SUPABASE_URL + '/storage/v1/object/tickets-gastos/' + nombre, {
+      method: 'POST', headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON, 'Content-Type': 'image/jpeg' }, body: fotoBlob
+    });
+    if (!r.ok) throw new Error('foto');
+    const foto_url = SUPABASE_URL + '/storage/v1/object/public/tickets-gastos/' + nombre;
     const r2 = await fetch(SUPABASE_URL + '/rest/v1/gastos_sucursal', {
       method: 'POST',
       headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-      body: JSON.stringify({ sucursal, concepto, monto, nota: nota || null, foto_url })
+      body: JSON.stringify({ sucursal, concepto: 'Por transcribir', monto: 0, nota: null, foto_url })
     });
     if (!r2.ok) throw new Error('registro');
-    $('concepto').value = ''; $('monto').value = ''; $('nota').value = '';
     $('quitarFoto').onclick();
-    avisar('✅ Gasto guardado. ¡Gracias!', '#7bc47f');
+    avisar('✅ Ticket guardado. ¡Gracias!', '#7bc47f');
   } catch (e) {
     avisar('❌ No se pudo guardar. Revisa tu internet e intenta de nuevo.', '#e06565');
   }
