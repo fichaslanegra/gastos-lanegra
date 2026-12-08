@@ -30,7 +30,12 @@
 </head>
 <body>
 <header>
-  <h1>GASTOS <span>LANEGRA</span></h1>
+  <div style="display:flex; align-items:center; justify-content:center; gap:14px;">
+    <img src="logo_cerveceria_blanco.png" alt="LANEGRA Cervecería" style="height:60px; width:auto;">
+    <div style="width:2px; height:54px; background:#fff; opacity:.85;"></div>
+    <img src="logo_live_blanco.png" alt="LANEGRA Live" style="height:46px; width:auto;">
+  </div>
+  <h1 style="margin-top:8px;">GASTOS</h1>
   <p>Registra el gasto con la foto del ticket 📸</p>
   <div id="sucursalFija" style="display:none; margin-top:10px; font-size:19px; font-weight:800;"></div>
 </header>
@@ -66,6 +71,7 @@
     <div id="msg"></div>
   </div>
 </div>
+<img id="bandaPie" src="banda_verde_morada.jpg" alt="" style="width:100%; display:block;">
 
 <script>
 const SUPABASE_URL = 'https://fhcpiydgsdsjvlrfvisg.supabase.co';
@@ -84,10 +90,11 @@ if (paramS === 'cerveceria' || paramS === 'live') {
   fija.style.display = 'block';
   fija.textContent = sucursal === 'Live' ? '🎸 LANEGRA LIVE' : '🍺 CERVECERÍA — PLAZA SCALIER';
   fija.style.color = sucursal === 'Live' ? '#e07b2a' : '#c77bd6';
+  if (sucursal === 'Live') $('bandaPie').src = 'banda_verde_naranja.jpg';
 }
 
-$('btnCerv').onclick = () => { sucursal = 'Cervecería'; $('btnCerv').className = 'suc-btn sel-cerv'; $('btnLive').className = 'suc-btn'; };
-$('btnLive').onclick = () => { sucursal = 'Live'; $('btnLive').className = 'suc-btn sel-live'; $('btnCerv').className = 'suc-btn'; };
+$('btnCerv').onclick = () => { sucursal = 'Cervecería'; $('btnCerv').className = 'suc-btn sel-cerv'; $('btnLive').className = 'suc-btn'; $('bandaPie').src = 'banda_verde_morada.jpg'; };
+$('btnLive').onclick = () => { sucursal = 'Live'; $('btnLive').className = 'suc-btn sel-live'; $('btnCerv').className = 'suc-btn'; $('bandaPie').src = 'banda_verde_naranja.jpg'; };
 
 $('btnCamara').onclick = () => $('fileCamara').click();
 $('btnGaleria').onclick = () => $('fileGaleria').click();
