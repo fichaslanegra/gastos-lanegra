@@ -92,8 +92,8 @@
   <div class="card">
     <h2>📊 Totales de este mes</h2>
     <div class="totales">
-      <div class="total-box cerv"><div class="nombre">🍺 CERVECERÍA</div><div class="monto" id="totCerv">$0</div></div>
-      <div class="total-box live"><div class="nombre">🎸 LIVE</div><div class="monto" id="totLive">$0</div></div>
+      <div class="total-box cerv" id="cardCerv" style="cursor:pointer;"><div class="nombre">🍺 CERVECERÍA 👇</div><div class="monto" id="totCerv">$0</div></div>
+      <div class="total-box live" id="cardLive" style="cursor:pointer;"><div class="nombre">🎸 LIVE 👇</div><div class="monto" id="totLive">$0</div></div>
     </div>
     <div class="total-general">Total general: <b id="totGral">$0</b></div>
   </div>
@@ -194,6 +194,14 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('activa'));
   t.classList.add('activa'); tabActual = t.dataset.tab; pintar();
 });
+
+function abrirSucursal(tab) {
+  const t = document.querySelector('[data-tab="' + tab + '"]');
+  if (t) t.click();
+  $('lista').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('cardCerv').onclick = () => abrirSucursal('Cervecería');
+$('cardLive').onclick = () => abrirSucursal('Live');
 
 async function cargar() {
   try {
