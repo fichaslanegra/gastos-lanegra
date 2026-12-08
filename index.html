@@ -52,6 +52,11 @@
   .gasto .del { background: none; border: none; color: #e06565; font-size: 19px; cursor: pointer; padding: 4px; }
   .vacio { text-align: center; color: #888; padding: 22px 0; font-size: 14px; }
   #visor { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.94); z-index: 50; align-items: center; justify-content: center; }
+  .rrow { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; font-size: 16px; }
+  .rrow .dots { flex: 1; border-bottom: 2px dotted #666; transform: translateY(-4px); }
+  .rrow .rmonto { font-weight: 700; white-space: nowrap; }
+  .rrow.rtotal { border-top: 2px solid #f5a623; margin-top: 8px; padding-top: 10px; font-size: 18px; font-weight: 800; }
+  .rrow.rtotal .rmonto { color: #f5a623; }
   #visor img { max-width: 96%; max-height: 92%; border-radius: 8px; }
   #visor .cerrar { position: absolute; top: 14px; right: 18px; color: #fff; font-size: 30px; background: none; border: none; cursor: pointer; }
 </style>
@@ -98,8 +103,13 @@
     <div class="total-general">Total general: <b id="totGral">$0</b></div>
   </div>
 
+  <div class="card" id="cardResumen">
+    <h2>📋 Resumen del mes</h2>
+    <div id="resumen"><div class="vacio">Cargando...</div></div>
+  </div>
+
   <div class="card">
-    <h2>🧾 Gastos registrados</h2>
+    <h2>🧾 Detalle de gastos</h2>
     <div class="tabs">
       <button type="button" class="tab activa" data-tab="todos">Todos</button>
       <button type="button" class="tab" data-tab="Cervecería">Cervecería</button>
@@ -198,7 +208,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
 function abrirSucursal(tab) {
   const t = document.querySelector('[data-tab="' + tab + '"]');
   if (t) t.click();
-  $('lista').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('cardResumen').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 $('cardCerv').onclick = () => abrirSucursal('Cervecería');
 $('cardLive').onclick = () => abrirSucursal('Live');
@@ -216,7 +226,48 @@ function fechaBonita(iso) {
   return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 }
 
+function resumen() {
+  const cont = $('resumen'); cont.innerHTML = '';
+  const ahora = new Date();
+  const delMes = gastos.filter(x => { const d = new Date(x.created_at); return d.getMonth() === ahora.getMonth() && d.getFullYear() === ahora.getFullYear(); });
+  const grupos = tabActual === 'todos' ? ['Cervecería', 'Live'] : [tabActual];
+  let granTotal = 0, algo = false;
+  grupos.forEach(g => {
+    const items = delMes.filter(x => x.sucursal === g);
+    if (!items.length) return;
+    algo = true;
+    const tit = document.createElement('div');
+    tit.className = 'seccion-titulo ' + (g === 'Cervecería' ? 'cerv' : 'live');
+    tit.textContent = g === 'Cervecería' ? '🍺 CERVECERÍA' : '🎸 LIVE';
+    cont.appendChild(tit);
+    const porConcepto = {};
+    items.forEach(x => { const k = x.concepto.toUpperCase(); porConcepto[k] = (porConcepto[k] || 0) + Number(x.monto); });
+    let sub = 0;
+    Object.keys(porConcepto).sort((a, b) => porConcepto[b] - porConcepto[a]).forEach(k => {
+      sub += porConcepto[k];
+      const r = document.createElement('div'); r.className = 'rrow';
+      r.innerHTML = '<span></span><span class="dots"></span><span class="rmonto"></span>';
+      r.children[0].textContent = k === 'POR TRANSCRIBIR' ? '⏳ POR TRANSCRIBIR' : k;
+      r.children[2].textContent = fmt(porConcepto[k]);
+      cont.appendChild(r);
+    });
+    granTotal += sub;
+    const t = document.createElement('div'); t.className = 'rrow rtotal';
+    t.innerHTML = '<span>TOTAL</span><span class="dots"></span><span class="rmonto"></span>';
+    t.children[2].textContent = fmt(sub);
+    cont.appendChild(t);
+  });
+  if (tabActual === 'todos' && grupos.length === 2 && granTotal > 0) {
+    const t = document.createElement('div'); t.className = 'rrow rtotal';
+    t.innerHTML = '<span>TOTAL GENERAL</span><span class="dots"></span><span class="rmonto"></span>';
+    t.children[2].textContent = fmt(granTotal);
+    cont.appendChild(t);
+  }
+  if (!algo) cont.innerHTML = '<div class="vacio">Sin gastos este mes aquí.</div>';
+}
+
 function pintar() {
+  resumen();
   const cont = $('lista'); cont.innerHTML = '';
   const grupos = tabActual === 'todos' ? ['Cervecería', 'Live'] : [tabActual];
   let algo = false;
