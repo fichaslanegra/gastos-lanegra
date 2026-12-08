@@ -152,11 +152,16 @@ function tomarFoto(file) {
 }
 
 $('guardar').onclick = async () => {
-  const concepto = $('concepto').value.trim();
-  const monto = parseFloat($('monto').value);
+  let concepto = $('concepto').value.trim();
+  let monto = parseFloat($('monto').value);
   const nota = $('nota').value.trim();
-  if (!concepto) return avisar('Escribe el concepto del gasto', '#e06565');
-  if (!monto || monto <= 0) return avisar('Escribe el monto', '#e06565');
+  if (!concepto && !(monto > 0)) {
+    if (!fotoBlob) return avisar('Sube la foto del ticket o escribe concepto y monto', '#e06565');
+    concepto = 'Por transcribir'; monto = 0;
+  } else {
+    if (!concepto) return avisar('Escribe el concepto del gasto', '#e06565');
+    if (!monto || monto <= 0) return avisar('Escribe el monto', '#e06565');
+  }
   $('guardar').disabled = true; avisar('Guardando...', '#bbb');
   try {
     let foto_url = null;
